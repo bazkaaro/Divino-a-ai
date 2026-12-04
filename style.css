@@ -1,0 +1,547 @@
+/* ==========================================================
+   DIVINO AÇAÍ — cardápio digital (somente celular)
+   Uma única versão, leve: animações só de transform/opacity,
+   sem blur e sem animações infinitas.
+   ========================================================== */
+
+/* ---------- Tokens: tema claro ---------- */
+:root {
+  --outer: #e7daf1;
+  --bg: #f7f1fb;
+  --surface: #ffffff;
+  --surface-2: #efe4f7;
+  --text: #2b0a40;
+  --muted: #66527b;
+  --line: #e3d3ef;
+  --line-strong: #bda3d2;
+  --brand: #3a0a52;
+  --brand-2: #5b1b80;
+  --accent: #39ff14;      /* verde neon da marca */
+  --ring: #1fae09;        /* verde mais escuro para contornos no claro */
+  --on-accent: #1b0630;
+  --cup: #4a1170;
+  --shadow: 0 4px 14px rgba(58, 10, 82, .10);
+  color-scheme: light;
+}
+
+/* ---------- Tema escuro automático (celular em modo escuro) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --outer: #0b0214;
+    --bg: #130420;
+    --surface: #201030;
+    --surface-2: #2c1742;
+    --text: #eee4f5;
+    --muted: #b5a1c7;
+    --line: #38234f;
+    --line-strong: #5c3d79;
+    --brand: #220736;
+    --brand-2: #3b1357;
+    --accent: #7be85c;
+    --ring: #7be85c;
+    --on-accent: #10031b;
+    --cup: #c9a0ea;
+    --shadow: 0 4px 14px rgba(0, 0, 0, .4);
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Tema escuro escolhido no botão ---------- */
+:root[data-theme="dark"] {
+  --outer: #0b0214;
+  --bg: #130420;
+  --surface: #201030;
+  --surface-2: #2c1742;
+  --text: #eee4f5;
+  --muted: #b5a1c7;
+  --line: #38234f;
+  --line-strong: #5c3d79;
+  --brand: #220736;
+  --brand-2: #3b1357;
+  --accent: #7be85c;
+  --ring: #7be85c;
+  --on-accent: #10031b;
+  --cup: #c9a0ea;
+  --shadow: 0 4px 14px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; margin: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 500;
+  line-height: 1.4;
+  background: var(--outer);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+ul { list-style: none; padding: 0; }
+
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--bg);
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+/* ---------- Barra superior ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: calc(.5rem + env(safe-area-inset-top)) .9rem .5rem;
+  background: var(--brand);
+}
+
+.logo {
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .28);
+}
+
+.theme-btn {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  padding: 0 .95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  font-weight: 800;
+  font-size: .85rem;
+}
+.theme-btn .ico { font-size: 1.1rem; }
+
+/* ---------- Boas-vindas ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  margin: 1rem 1rem 0;
+  padding: 1.5rem 1.3rem 1.4rem;
+  border-radius: 28px;
+  color: #fff;
+  background:
+    radial-gradient(120% 120% at 100% 0%, #8a2bd0 0%, transparent 55%),
+    radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--accent) 28%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, #4a1170, #2a0840);
+}
+.hero h2 {
+  position: relative;
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 2.1rem;
+  line-height: 1.02;
+}
+.hero p {
+  position: relative;
+  max-width: 28ch;
+  margin-top: .6rem;
+  font-size: .92rem;
+  color: #e8d8f4;
+}
+.leaf {
+  position: absolute;
+  top: -8px;
+  right: -22px;
+  width: 130px;
+  height: 98px;
+  color: #2f9e1f;
+  transform: scaleX(-1);
+}
+
+/* ---------- Conteúdo ---------- */
+main { padding: 1.6rem 1rem 0; }
+
+.sec { margin-top: 2rem; }
+.sec:first-child { margin-top: 0; }
+
+.sec-title {
+  margin-bottom: .9rem;
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+.sec-title::after {
+  content: '';
+  display: block;
+  width: 38px;
+  height: 4px;
+  margin-top: .35rem;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.sub-title {
+  margin: 1.6rem 0 .8rem;
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 1.3rem;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  margin-bottom: .6rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.count {
+  flex: none;
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 1.2rem;
+}
+
+/* segmentos: repetem as cores do copo */
+.segs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: .9rem;
+}
+.segs i {
+  flex: 1;
+  height: 8px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  transition: background-color .25s ease;
+}
+.segs i.on { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); }
+
+/* ---------- Tamanhos ---------- */
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .6rem;
+}
+
+.size {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .1rem;
+  padding: .8rem .3rem;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+  transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
+}
+.size:active { transform: scale(.96); }
+.size .cup { display: block; height: auto; margin-bottom: .25rem; color: var(--cup); }
+.size:nth-child(1) .cup { width: 30px; }
+.size:nth-child(2) .cup { width: 38px; }
+.size:nth-child(3) .cup { width: 46px; }
+.size .ml {
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+.size .price { font-weight: 800; }
+.size .free {
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.size.on {
+  border-color: var(--ring);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+/* ---------- Itens (cards em 2 colunas) ---------- */
+.items {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .7rem;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .5rem;
+  width: 100%;
+  height: 100%;
+  padding: .9rem .85rem;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
+}
+.item:active { transform: scale(.97); }
+
+/* bolinha com a cor que vai preencher o copo */
+.item .dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 28%, transparent);
+}
+
+.item .txt {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+}
+.item .name {
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  letter-spacing: .015em;
+}
+.item .desc {
+  font-size: .78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.item .tag {
+  padding: .15rem .65rem;
+  border-radius: 99px;
+  background: var(--surface-2);
+  font-weight: 800;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+
+.item .check {
+  position: absolute;
+  top: .65rem;
+  right: .65rem;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  color: transparent;
+}
+.item .check svg { width: 16px; height: 16px; }
+
+.item.on {
+  border-color: var(--ring);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.item.on .check {
+  background: var(--accent);
+  border-color: var(--ring);
+  color: var(--on-accent);
+  animation: pop .28s ease;
+}
+.item.locked { opacity: .45; }
+
+@keyframes pop {
+  0%   { transform: scale(.6); }
+  60%  { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- Rodapé ---------- */
+footer {
+  display: grid;
+  gap: .4rem;
+  margin: 2rem 1rem 0;
+  padding: 1rem;
+  border-radius: 22px;
+  background: var(--brand);
+  color: #f1e6f8;
+}
+footer a {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 48px;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 800;
+  line-height: 1.2;
+}
+footer small {
+  display: block;
+  font-weight: 600;
+  opacity: .8;
+}
+footer .ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1.15rem;
+}
+
+/* ---------- Barra do pedido ---------- */
+.orderbar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 30;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  width: 100%;
+  max-width: 480px;
+  padding: .8rem 1rem calc(.8rem + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, .22);
+}
+.orderbar .sum { flex: 1; min-width: 0; }
+.orderbar .total {
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.orderbar .stat {
+  margin-top: .25rem;
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #dcc6ec;
+}
+.orderbar #btn-order {
+  flex: none;
+  min-height: 48px;
+  max-width: 112px;
+  padding: 0 .9rem;
+  border-radius: 14px;
+  text-align: center;
+  font-weight: 800;
+  font-size: .88rem;
+  line-height: 1.1;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- Copo 3D (sobreposto à barra, não recebe toques) ---------- */
+.glass {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 48px;               /* só reserva espaço na barra; o copo sobe para fora dela */
+  pointer-events: none;
+  animation: rise .7s cubic-bezier(.22, 1, .36, 1) both;
+}
+.gs {
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 72px;
+  height: 117px;
+  transform-origin: 50% 100%;
+  transform: scale(var(--s, .74));
+  transition: transform .55s cubic-bezier(.34, 1.4, .64, 1);
+  will-change: transform;
+}
+.gs svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+.glass.full svg { animation: bump .5s ease; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes bump {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+/* faixas que se enchem de baixo para cima */
+.slot { fill: #fff; opacity: .07; }
+.fillbar {
+  fill: #fff;
+  transform: scaleY(0);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform .5s cubic-bezier(.22, 1, .36, 1), fill .3s ease;
+}
+.fillbar.on { transform: scaleY(1); }
+
+.topping {
+  stroke: rgba(0, 0, 0, .35);
+  stroke-width: .6;
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
+}
+.topping.on { transform: scale(1); }
+
+/* ---------- Aviso rápido (fica no topo, longe do copo) ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(68px + env(safe-area-inset-top));
+  z-index: 40;
+  max-width: min(440px, calc(100% - 2rem));
+  padding: .7rem 1rem;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: .9rem;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -10px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
