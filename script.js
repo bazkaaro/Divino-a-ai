@@ -84,6 +84,7 @@ const state = {
   free: new Set(),
   paid: new Set(),
   theme: loadTheme(),
+  christmas: false,
 };
 
 /* ==========================================================
@@ -95,6 +96,8 @@ const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' 
 const currentSize = () => SIZES.find(s => s.id === state.size);
 
 let toastTimer;
+let christmasGreetingTimer;
+let christmasGreetingShown = false;
 function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
@@ -115,17 +118,22 @@ function loadTheme() {
 
 function applyTheme() {
   const root = document.documentElement;
-  if (state.theme === 'auto') root.removeAttribute('data-theme');
+  const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
+  if (state.christmas) root.setAttribute('data-theme', dark ? 'christmas-dark' : 'christmas');
+  else if (state.theme === 'auto') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', state.theme);
 
   const info = THEME_INFO[state.theme];
   $('#theme-ico').textContent = info.ico;
   $('#theme-label').textContent = info.label;
   $('#theme-btn').setAttribute('aria-label', `Tema: ${info.label}. Toque para alternar entre automático, escuro e claro.`);
+  $('#christmas-btn').setAttribute('aria-pressed', state.christmas);
 
-  const dark = state.theme === 'dark' ||
-    (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  $('meta[name="theme-color"]').setAttribute('content', dark ? '#220736' : '#3a0a52');
+  const color = state.christmas
+    ? (dark ? '#0d3021' : '#12442f')
+    : dark ? '#220736' : '#3a0a52';
+  $('meta[name="theme-color"]').setAttribute('content', color);
 }
 
 function cycleTheme() {
@@ -133,6 +141,26 @@ function cycleTheme() {
   try { localStorage.setItem('divino-tema', state.theme); } catch { /* ignora */ }
   applyTheme();
   toast(THEME_INFO[state.theme].msg);
+}
+
+function showChristmasGreetingOnce() {
+  if (christmasGreetingShown) return;
+
+  christmasGreetingShown = true;
+  const greeting = $('#christmas-greeting');
+  greeting.setAttribute('aria-hidden', 'false');
+  greeting.classList.add('show');
+  clearTimeout(christmasGreetingTimer);
+  christmasGreetingTimer = setTimeout(() => {
+    greeting.classList.remove('show');
+    greeting.setAttribute('aria-hidden', 'true');
+  }, 3000);
+}
+
+function toggleChristmasTheme() {
+  state.christmas = !state.christmas;
+  applyTheme();
+  if (state.christmas) showChristmasGreetingOnce();
 }
 
 /* ==========================================================
@@ -171,12 +199,13 @@ function itemHTML(item, kind) {
 }
 
 function freeHTML() {
+  const limit = currentSize().free;
   return `
     <section class="sec" aria-labelledby="h-free">
       <h2 class="sec-title" id="h-free">Acompanhamentos</h2>
       <p class="hint">
-        <span>Escolha <span data-limit>3</span> acompanhamentos gratuitamente</span>
-        <span class="count" data-count>0/3</span>
+        <span>Escolha <span data-limit>${limit}</span> acompanhamentos gratuitamente</span>
+        <span class="count" data-count>0/${limit}</span>
       </p>
       <div class="segs" data-segs aria-hidden="true"></div>
       <ul class="items">${FREE.map(i => itemHTML(i, 'free')).join('')}</ul>
@@ -291,6 +320,9 @@ function updateSegs() {
    ========================================================== */
 function sync() {
   const size = currentSize();
+  if (state.free.size > size.free) {
+    state.free = new Set([...state.free].slice(0, size.free));
+  }
   const n = state.free.size;
 
   $$('.size').forEach(b => {
@@ -325,17 +357,14 @@ function sync() {
    AÇÕES
    ========================================================== */
 function setSize(id) {
-  if (id === state.size) return;
-  const before = currentSize();
+  const size = SIZES.find(s => s.id === id);
+  if (!size) return;
   state.size = id;
-  const size = currentSize();
 
   if (state.free.size > size.free) {
     state.free = new Set([...state.free].slice(0, size.free));
-    toast(`Copo de ${size.ml}ml tem ${size.free} acompanhamentos grátis. Mantive os primeiros ${size.free}.`);
-  } else if (size.free > before.free) {
-    toast(`Agora você pode escolher ${size.free} acompanhamentos grátis.`);
-  }
+    toast(`Copo de ${size.ml} ml tem ${size.free} acompanhamentos grátis. Mantive os primeiros ${size.free}.`);
+  } else toast(`Copo de ${size.ml} ml: você pode escolher ${size.free} acompanhamentos grátis.`);
   sync();
 }
 
@@ -386,6 +415,7 @@ document.addEventListener('click', e => {
 
   if (item) toggleItem(item);
   else if (size) setSize(size.dataset.size);
+  else if (t.closest('#christmas-btn')) toggleChristmasTheme();
   else if (t.closest('#theme-btn')) cycleTheme();
   else if (t.closest('#btn-order')) sendOrder();
 });
