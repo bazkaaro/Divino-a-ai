@@ -10,7 +10,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Mountains+of+Christmas:wght@700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -36,10 +36,16 @@
     <!-- Barra superior fixa: marca + tema claro/escuro -->
     <header class="topbar">
       <h1 class="logo">Divino Açaí</h1>
-      <button type="button" class="theme-btn" id="theme-btn">
-        <span class="ico" id="theme-ico" aria-hidden="true">🌓</span>
-        <span id="theme-label">Auto</span>
-      </button>
+      <div class="theme-controls">
+        <button type="button" class="theme-btn" id="theme-btn">
+          <span class="ico" id="theme-ico" aria-hidden="true">🌓</span>
+          <span id="theme-label">Auto</span>
+        </button>
+        <button type="button" class="christmas-btn" id="christmas-btn" aria-pressed="false">
+          <span aria-hidden="true">🎄</span>
+          <span>Feliz natal</span>
+        </button>
+      </div>
     </header>
 
     <section class="hero" aria-label="Boas-vindas">
@@ -122,6 +128,9 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="christmas-greeting" id="christmas-greeting" role="status" aria-live="polite" aria-hidden="true">
+    <span>Feliz natal!</span>
+  </div>
 
   <script src="script.js"></script>
 </body>
