@@ -386,23 +386,66 @@ function toggleItem(btn) {
   sync();
 }
 
-function sendOrder() {
+function showOrderStep(stepId) {
+  $$('.order-step').forEach(step => { step.hidden = step.id !== stepId; });
+}
+
+function openOrderDialog() {
+  showOrderStep('description-step');
+  $('#order-dialog').showModal();
+  $('#order-description').focus();
+}
+
+function sendOrder(fulfillment) {
   const size = currentSize();
   const free = [...state.free].map(id => FREE_BY_ID[id].name);
   const paid = [...state.paid].map(id => `${PAID_BY_ID[id].name} (${brl(PAID_BY_ID[id].price)})`);
   const extras = [...state.paid].reduce((t, id) => t + PAID_BY_ID[id].price, 0);
+  const addressFields = fulfillment === 'delivery' ? [
+    ['Bairro', $('#order-neighborhood').value.trim()],
+    ['Rua', $('#order-street').value.trim()],
+    ['Número da casa', $('#order-house-number').value.trim()],
+    ['Complemento', $('#order-complement').value.trim()],
+  ].filter(([, value]) => value) : [];
+  const description = $('#order-description').value.trim();
+  const formatList = items => items.flatMap((item, index) => index ? ['', `- ${item}`] : [`- ${item}`]);
 
   const lines = [
     'Olá! Quero fazer um pedido:',
     '',
+    `*${fulfillment === 'delivery' ? 'ENTREGA' : 'RETIRADA'}*`,
     `*Açaí ${size.ml}ml* - ${brl(size.price)}`,
-    `*Acompanhamentos grátis (${free.length}/${size.free}):* ${free.length ? free.join(', ') : 'nenhum'}`,
+    '',
+    `*Acompanhamentos grátis (${free.length}/${size.free}):*`,
+    ...(free.length ? formatList(free) : ['Nenhum']),
   ];
-  if (paid.length) lines.push(`*Adicionais:* ${paid.join(', ')}`);
+  if (paid.length) {
+    lines.push('', '*Adicionais pagos:*', ...formatList(paid));
+  }
   lines.push('', `*Total: ${brl(size.price + extras)}*`);
 
+  if (addressFields.length) {
+    lines.push('', '*Endereço de entrega:*', ...addressFields.map(([label, value]) => `${label}: ${value}`));
+  }
+  if (fulfillment === 'pickup') {
+    lines.push(
+      '',
+      '*Endereço para retirada:*',
+      'Santa Cruz, Av. Roberto Símonsen',
+      'Ao lado da quadra do Santa Cruz',
+      'https://maps.app.goo.gl/vazZXV71p58tUcrE7?g_st=aw',
+    );
+  }
+  if (description) lines.push('', '*Observações:*', description);
+
   const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
+  $('#order-dialog').close();
   window.open(url, '_blank', 'noopener');
+}
+
+function updateDescriptionCount() {
+  const description = $('#order-description');
+  $('#description-count').textContent = `${description.value.length}/1000 caracteres`;
 }
 
 /* ==========================================================
@@ -417,8 +460,22 @@ document.addEventListener('click', e => {
   else if (size) setSize(size.dataset.size);
   else if (t.closest('#christmas-btn')) toggleChristmasTheme();
   else if (t.closest('#theme-btn')) cycleTheme();
-  else if (t.closest('#btn-order')) sendOrder();
+  else if (t.closest('#btn-order')) openOrderDialog();
+  else if (t.closest('#continue-description')) showOrderStep('fulfillment-step');
+  else if (t.closest('#btn-pickup')) showOrderStep('pickup-step');
+  else if (t.closest('#btn-delivery')) showOrderStep('delivery-step');
+  else if (t.closest('#back-to-fulfillment') || t.closest('#back-to-fulfillment-delivery')) {
+    showOrderStep('fulfillment-step');
+  }
+  else if (t.closest('#confirm-pickup')) sendOrder('pickup');
+  else if (t.closest('#confirm-delivery')) {
+    const form = $('#delivery-step');
+    if (form.reportValidity()) sendOrder('delivery');
+  }
+  else if (t.closest('#close-order-dialog')) $('#order-dialog').close();
 });
+
+$('#order-description').addEventListener('input', updateDescriptionCount);
 
 // Se o celular mudar de claro/escuro enquanto o cardápio está aberto
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
