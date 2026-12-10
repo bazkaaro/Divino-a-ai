@@ -127,6 +127,71 @@
     <button type="button" id="btn-order">Pedir no WhatsApp</button>
   </div>
 
+  <dialog class="order-dialog" id="order-dialog" aria-label="Opções para finalizar o pedido">
+    <button type="button" class="dialog-close" id="close-order-dialog" aria-label="Fechar">×</button>
+
+    <section class="order-step" id="description-step">
+      <h2 class="sec-title">Alguma preferência especial?</h2>
+      <label class="field description-field" for="order-description">
+        Quer descrever algo a mais? Digita aqui:
+        <textarea id="order-description" name="description" rows="5" maxlength="1000" placeholder="Conte sua preferência especial ou algum detalhe do pedido."></textarea>
+      </label>
+      <p class="character-count" id="description-count" aria-live="polite">0/1000 caracteres</p>
+      <div class="dialog-actions">
+        <button type="button" class="button-primary" id="continue-description">Continuar</button>
+      </div>
+    </section>
+
+    <section class="order-step" id="fulfillment-step">
+      <h2 class="sec-title">Como deseja receber?</h2>
+      <p class="dialog-hint">Escolha uma opção para continuar com o pedido.</p>
+      <div class="order-options">
+        <button type="button" class="button-primary" id="btn-pickup">Retirada</button>
+        <button type="button" class="button-primary" id="btn-delivery">Entrega</button>
+      </div>
+    </section>
+
+    <section class="order-step" id="pickup-step" hidden>
+      <h2 class="sec-title">Retirada</h2>
+      <p class="dialog-hint">Retire seu pedido neste endereço:</p>
+      <address class="pickup-address">
+        <strong>Santa Cruz, Av. Roberto Símonsen</strong>
+        <span>Ao lado da quadra do Santa Cruz</span>
+        <a href="https://maps.app.goo.gl/vazZXV71p58tUcrE7?g_st=aw" target="_blank" rel="noopener">Ver endereço no Google Maps</a>
+      </address>
+      <div class="dialog-actions">
+        <button type="button" class="button-secondary" id="back-to-fulfillment">Voltar</button>
+        <button type="button" class="button-primary" id="confirm-pickup">Pedir pelo WhatsApp</button>
+      </div>
+    </section>
+
+    <form class="order-step" id="delivery-step" hidden>
+      <h2 class="sec-title">Endereço de entrega</h2>
+      <div class="field-grid">
+        <label class="field" for="order-neighborhood">
+          Bairro
+          <input id="order-neighborhood" name="neighborhood" type="text" autocomplete="address-level3" required>
+        </label>
+        <label class="field" for="order-street">
+          Rua
+          <input id="order-street" name="street" type="text" autocomplete="address-line1" required>
+        </label>
+        <label class="field" for="order-house-number">
+          Número da casa
+          <input id="order-house-number" name="house-number" type="text" required>
+        </label>
+        <label class="field" for="order-complement">
+          Complemento
+          <input id="order-complement" name="complement" type="text" placeholder="Apto, referência etc.">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button-secondary" id="back-to-fulfillment-delivery">Voltar</button>
+        <button type="button" class="button-primary" id="confirm-delivery">Pedir pelo WhatsApp</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="christmas-greeting" id="christmas-greeting" role="status" aria-live="polite" aria-hidden="true">
     <span>Feliz natal!</span>
