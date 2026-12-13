@@ -1,23 +1,13 @@
 'use strict';
 
-/* ==========================================================
-   CONFIGURAÇÃO — edite aqui os dados do cliente
-   ========================================================== */
 const CONFIG = {
-  // WhatsApp que recebe os pedidos: só dígitos, com 55 + DDD + número.
-  // CONFIRA COM O CLIENTE: o cardápio original mostra (98) 9197-1705.
   whatsapp: '559891971705',
   telefoneTexto: '(98) 9197-1705',
   instagram: 'divinoacai_sv',
   endereco: 'Praça do Santa Cruz - MA',
+  logo: 'assets/logod.png',
 };
 
-/* ==========================================================
-   DADOS DO CARDÁPIO
-   free  = acompanhamentos grátis daquele tamanho (= faixas do copo)
-   scale = tamanho do copo desenhado na barra (1 = maior)
-   c     = cor do item (bolinha no card + faixa no copo)
-   ========================================================== */
 const SIZES = [
   { id: '300', ml: 300, price: 10, free: 3, scale: 0.74 },
   { id: '400', ml: 400, price: 15, free: 4, scale: 0.87 },
@@ -69,14 +59,11 @@ const CREMES = [
 const PAID_BY_ID = Object.fromEntries([...PAID, ...CREMES].map(i => [i.id, i]));
 const FREE_BY_ID = Object.fromEntries(FREE.map(i => [i.id, i]));
 
-/* ==========================================================
-   ESTADO
-   ========================================================== */
 const THEMES = ['auto', 'dark', 'light'];
 const THEME_INFO = {
-  auto:  { ico: '🌓', label: 'Auto',   msg: 'Tema automático: segue o seu celular.' },
-  dark:  { ico: '🌙', label: 'Escuro', msg: 'Tema escuro ativado.' },
-  light: { ico: '☀️', label: 'Claro',  msg: 'Tema claro ativado.' },
+  auto:  { label: 'Auto',   msg: 'Tema automático: segue o seu celular.' },
+  dark:  { label: 'Escuro', msg: 'Tema escuro ativado.' },
+  light: { label: 'Claro',  msg: 'Tema claro ativado.' },
 };
 
 const state = {
@@ -84,20 +71,14 @@ const state = {
   free: new Set(),
   paid: new Set(),
   theme: loadTheme(),
-  christmas: false,
 };
 
-/* ==========================================================
-   UTILITÁRIOS
-   ========================================================== */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const currentSize = () => SIZES.find(s => s.id === state.size);
 
 let toastTimer;
-let christmasGreetingTimer;
-let christmasGreetingShown = false;
 function toast(msg) {
   const el = $('#toast');
   el.textContent = msg;
@@ -106,9 +87,6 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-/* ==========================================================
-   TEMA (claro / escuro)
-   ========================================================== */
 function loadTheme() {
   try {
     const t = localStorage.getItem('divino-tema');
@@ -120,52 +98,44 @@ function applyTheme() {
   const root = document.documentElement;
   const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
   const dark = state.theme === 'dark' || (state.theme === 'auto' && prefersDark);
-  if (state.christmas) root.setAttribute('data-theme', dark ? 'christmas-dark' : 'christmas');
+  const christmas = isChristmasSeason();
+  if (christmas) root.setAttribute('data-theme', dark ? 'christmas-dark' : 'christmas');
   else if (state.theme === 'auto') root.removeAttribute('data-theme');
   else root.setAttribute('data-theme', state.theme);
 
   const info = THEME_INFO[state.theme];
-  $('#theme-ico').textContent = info.ico;
   $('#theme-label').textContent = info.label;
   $('#theme-btn').setAttribute('aria-label', `Tema: ${info.label}. Toque para alternar entre automático, escuro e claro.`);
-  $('#christmas-btn').setAttribute('aria-pressed', state.christmas);
 
-  const color = state.christmas
+  const color = christmas
     ? (dark ? '#0d3021' : '#12442f')
     : dark ? '#220736' : '#3a0a52';
   $('meta[name="theme-color"]').setAttribute('content', color);
 }
 
+function isChristmasSeason() {
+  const today = new Date();
+  return today.getFullYear() < 2027 ||
+    (today.getFullYear() === 2027 && today.getMonth() === 0 && today.getDate() === 1);
+}
+
+function scheduleSeasonEnd() {
+  const untilSeasonEnd = new Date(2027, 0, 2).getTime() - Date.now();
+  if (untilSeasonEnd <= 0) return;
+
+  setTimeout(() => {
+    applyTheme();
+    if (isChristmasSeason()) scheduleSeasonEnd();
+  }, Math.min(untilSeasonEnd, 2147483647));
+}
+
 function cycleTheme() {
   state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
-  try { localStorage.setItem('divino-tema', state.theme); } catch { /* ignora */ }
+  try { localStorage.setItem('divino-tema', state.theme); } catch {}
   applyTheme();
   toast(THEME_INFO[state.theme].msg);
 }
 
-function showChristmasGreetingOnce() {
-  if (christmasGreetingShown) return;
-
-  christmasGreetingShown = true;
-  const greeting = $('#christmas-greeting');
-  greeting.setAttribute('aria-hidden', 'false');
-  greeting.classList.add('show');
-  clearTimeout(christmasGreetingTimer);
-  christmasGreetingTimer = setTimeout(() => {
-    greeting.classList.remove('show');
-    greeting.setAttribute('aria-hidden', 'true');
-  }, 3000);
-}
-
-function toggleChristmasTheme() {
-  state.christmas = !state.christmas;
-  applyTheme();
-  if (state.christmas) showChristmasGreetingOnce();
-}
-
-/* ==========================================================
-   RENDERIZAÇÃO (feita uma vez só; depois só alterna classes)
-   ========================================================== */
 function sizesHTML() {
   const buttons = SIZES.map(s => `
     <button type="button" class="size" role="radio" aria-checked="false" data-size="${s.id}">
@@ -226,36 +196,58 @@ function renderFooter() {
   const maps = 'https://www.google.com/maps/search/?api=1&query=' +
     encodeURIComponent('Divino Açaí ' + CONFIG.endereco);
   $('#footer').innerHTML = `
-    <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener">
-      <span class="ico" aria-hidden="true">🛵</span>
-      <span>Delivery<small>${CONFIG.telefoneTexto}</small></span>
-    </a>
-    <a href="https://instagram.com/${CONFIG.instagram}" target="_blank" rel="noopener">
-      <span class="ico" aria-hidden="true">📷</span>
-      <span>Instagram<small>@${CONFIG.instagram}</small></span>
-    </a>
-    <a href="${maps}" target="_blank" rel="noopener">
+    <nav class="footer-links" aria-label="Contato e redes sociais">
+      <a href="https://wa.me/${CONFIG.whatsapp}" target="_blank" rel="noopener">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h12v11H3zM15 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+        <span>Delivery<small>${CONFIG.telefoneTexto}</small></span>
+      </a>
+      <a href="https://instagram.com/${CONFIG.instagram}" target="_blank" rel="noopener">
+        <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg></span>
+        <span>Instagram<small>@${CONFIG.instagram}</small></span>
+      </a>
+    </nav>
+    <a class="location-link" href="${maps}" target="_blank" rel="noopener">
       <span class="ico" aria-hidden="true">📍</span>
       <span>Onde estamos<small>${CONFIG.endereco}</small></span>
     </a>`;
 }
 
-/* ==========================================================
-   COPO 3D (SVG) — sincronizado com as escolhas
-   ========================================================== */
+function showLogoSplashOnce() {
+  if (!CONFIG.logo) return;
+
+  let alreadySeen = false;
+  try {
+    alreadySeen = localStorage.getItem('divino-logo-splash-seen') === 'true';
+  } catch {}
+  if (alreadySeen) return;
+
+  $('#logo-splash-image').src = CONFIG.logo;
+  $('#christmas-splash-greeting').hidden = !isChristmasSeason();
+  const splash = $('#logo-splash');
+  splash.hidden = false;
+  requestAnimationFrame(() => splash.classList.add('show'));
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => {
+    splash.classList.remove('show');
+    setTimeout(() => {
+      splash.hidden = true;
+      try { localStorage.setItem('divino-logo-splash-seen', 'true'); } catch {}
+    }, reducedMotion ? 0 : 550);
+  }, 2500);
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const CUP_TOP = 40;      // topo da área de faixas (y no viewBox)
-const CUP_BOTTOM = 124;  // base da área de faixas
+const CUP_TOP = 40;
+const CUP_BOTTOM = 124;
 let bandsCount = 0;
 
-/* Cria as faixas (uma por acompanhamento grátis do tamanho) */
 function buildBands(n) {
   const g = $('#bands');
   g.textContent = '';
   const h = (CUP_BOTTOM - CUP_TOP) / n;
 
   for (let i = 0; i < n; i++) {
-    const y = CUP_BOTTOM - (i + 1) * h + 0.5;   // faixa 0 = base do copo
+    const y = CUP_BOTTOM - (i + 1) * h + 0.5;
     for (const cls of ['slot', 'fillbar']) {
       const r = document.createElementNS(SVG_NS, 'rect');
       r.setAttribute('class', cls);
@@ -266,7 +258,7 @@ function buildBands(n) {
       g.appendChild(r);
     }
   }
-  void g.getBoundingClientRect();   // força o navegador a animar o enchimento depois
+  void g.getBoundingClientRect();
   bandsCount = n;
 }
 
@@ -281,11 +273,10 @@ function updateCup() {
       r.style.fill = FREE_BY_ID[id].c;
       r.classList.add('on');
     } else {
-      r.classList.remove('on');   // mantém a cor até terminar de esvaziar
+      r.classList.remove('on');
     }
   });
 
-  // adicionais pagos viram coberturas no topo (até 8)
   const tops = [...state.paid].slice(0, 8);
   $$('#toppings .topping').forEach((c, i) => {
     const id = tops[i];
@@ -301,7 +292,6 @@ function updateCup() {
   $('#glass').classList.toggle('full', state.free.size >= size.free);
 }
 
-/* Segmentos coloridos acima da lista (espelham o copo) */
 function updateSegs() {
   const size = currentSize();
   const ids = [...state.free];
@@ -315,9 +305,6 @@ function updateSegs() {
   });
 }
 
-/* ==========================================================
-   SINCRONIZAÇÃO GERAL (classes, contadores, total, copo)
-   ========================================================== */
 function sync() {
   const size = currentSize();
   if (state.free.size > size.free) {
@@ -353,9 +340,6 @@ function sync() {
   updateCup();
 }
 
-/* ==========================================================
-   AÇÕES
-   ========================================================== */
 function setSize(id) {
   const size = SIZES.find(s => s.id === id);
   if (!size) return;
@@ -448,9 +432,6 @@ function updateDescriptionCount() {
   $('#description-count').textContent = `${description.value.length}/1000 caracteres`;
 }
 
-/* ==========================================================
-   INICIALIZAÇÃO
-   ========================================================== */
 document.addEventListener('click', e => {
   const t = e.target;
   const item = t.closest('.item');
@@ -458,7 +439,6 @@ document.addEventListener('click', e => {
 
   if (item) toggleItem(item);
   else if (size) setSize(size.dataset.size);
-  else if (t.closest('#christmas-btn')) toggleChristmasTheme();
   else if (t.closest('#theme-btn')) cycleTheme();
   else if (t.closest('#btn-order')) openOrderDialog();
   else if (t.closest('#continue-description')) showOrderStep('fulfillment-step');
@@ -477,10 +457,15 @@ document.addEventListener('click', e => {
 
 $('#order-description').addEventListener('input', updateDescriptionCount);
 
-// Se o celular mudar de claro/escuro enquanto o cardápio está aberto
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 $('#app').innerHTML = sizesHTML() + freeHTML() + paidHTML();
 applyTheme();
+scheduleSeasonEnd();
+if (CONFIG.logo) {
+  $('#brand-logo').src = CONFIG.logo;
+  $('#brand-logo').hidden = false;
+}
+showLogoSplashOnce();
 renderFooter();
 sync();
